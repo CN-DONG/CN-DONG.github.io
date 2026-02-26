@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Dongper OS</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#000;color:#fff;font-family:sans-serif;transition:background 0.3s}
+  .status-bar{position:fixed;top:0;left:0;right:0;height:30px;padding:0 15px;display:flex;justify-content:space-between;align-items:center;font-size:12px;z-index:999;background:#000;border-bottom:1px solid #333;}
+  .screen{position:relative;width:100%;height:200vh;transition:top 0.4s;margin-top:30px;}
+  .lock{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .time{font-size:50px;margin-bottom:10px}
+  .tip{color:#999}
+  .desktop{height:100vh;padding:30px 20px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:25px 0}
+  .app{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .icon{width:60px;height:60px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;background:#000!important;border:1px solid #333;cursor:pointer;}
+  .app-tel .icon{color:#ff3b30!important;}
+  .app-safe .icon{color:#34c759!important;}
+  .name{font-size:11px;margin-top:5px}
+  .appwin{position:fixed;inset:0;background:#000;z-index:10;display:none;padding:25px;transition:background 0.3s}
+  .back{font-size:20px;margin-bottom:25px;cursor:pointer;}
+  .item{background:#2a2a2a;padding:16px;border-radius:10px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;}
+  .item-del{color:#ff3b30;cursor:pointer;margin-left:10px;font-size:18px;}
+  input,button,select{width:100%;padding:14px;margin:8px 0;border-radius:8px;border:none;background:#2a2a2a;color:#fff;font-size:16px;appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;cursor:pointer;}
+  textarea{width:100%;padding:14px;border-radius:8px;border:none;background:#2a2a2a;color:#fff;font-size:16px;resize:none;height:150px;margin-bottom:20px;}
+  .about-card{background:#2a2a2a;padding:20px;border-radius:14px;text-align:center;margin-top:30px}
+  .about-title{font-size:20px;margin-bottom:15px;color:#007aff}
+  .about-info{line-height:1.6;margin-bottom:10px;color:#ccc}
+  .cns-info{line-height:1.6;margin-bottom:10px;color:#ccc;cursor:pointer;user-select:none;}
+  .cns-easter{color:#007aff;font-weight:bold;margin-top:10px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .easter-icon{width:24px;height:24px;background:linear-gradient(135deg, #007aff, #34c759);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;}
+  .tel-input{font-size:24px;text-align:center;letter-spacing:2px;background:#1a1a1a;margin-bottom:30px}
+  .tel-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+  .tel-key{font-size:20px;padding:20px 0;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .tel-key-del{background:#444;}
+  .tel-key-call{background:#ff3b30;color:#fff;}
+  .tel-nocard{text-align:center;padding:30px 0;color:#ff9500;font-size:18px;}
+  .safe-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px;}
+  .safe-header-title{font-size:22px;display:flex;align-items:center;gap:10px;}
+  .safe-status{display:flex;align-items:center;gap:8px;background:rgba(52, 199, 89, 0.2);padding:6px 12px;border-radius:20px;color:#34c759;font-size:14px;}
+  .safe-dashboard{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-bottom:30px;}
+  .safe-card{background:#2a2a2a;padding:20px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
+  .safe-card-icon{font-size:32px;color:#34c759;}
+  .safe-card-text{font-size:14px;text-align:center;}
+  .safe-module{background:#2a2a2a;padding:20px;border-radius:14px;margin-bottom:20px;}
+  .safe-module-title{display:flex;align-items:center;gap:10px;font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #333;}
+  .safe-module-item{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:15px;}
+  .safe-module-switch{width:40px;height:20px;border-radius:10px;background:#444;position:relative;cursor:pointer;}
+  .safe-module-switch-active{background:#34c759;}
+  .safe-switch-dot{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:0.3s;}
+  .safe-switch-dot-active{left:22px;}
+  .safe-scan-btn{background:#34c759;color:#000;font-weight:bold;font-size:18px;padding:16px 0;margin-top:10px;cursor:pointer;}
+  .safe-scan-loading{text-align:center;padding:30px 0;display:none;}
+  .safe-scan-loading-text{font-size:16px;margin-top:15px;color:#34c759;}
+  .assist-input{margin-bottom:10px;}
+  .assist-answer{background:#1a1a1a;padding:15px;border-radius:8px;margin-top:20px;line-height:1.6;}
+  .calendar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;font-size:20px;}
+  .calendar-select{width:auto;padding:8px 16px;margin:0;cursor:pointer;}
+  .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:15px;}
+  .calendar-day{background:#2a2a2a;padding:12px 0;border-radius:8px;text-align:center;transition:background 0.2s;cursor:pointer;}
+  .calendar-week{font-weight:bold;color:#ccc;padding:8px 0;text-align:center;}
+  .calendar-today{background:#007aff;color:#fff;font-weight:bold;}
+  .calendar-empty{background:transparent;}
+  .slider-wrap{margin:25px 0;display:flex;flex-direction:column;gap:8px}
+  .slider-title{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+  .slider{width:100%;height:12px;background:#444;border-radius:6px;position:relative;cursor:pointer}
+  .slider-thumb{position:absolute;top:50%;transform:translateY(-50%);width:24px;height:24px;background:#007aff;border-radius:50%;cursor:grab;}
+  @keyframes spin {0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+  .loading-icon{font-size:30px;animation:spin 1.5s linear infinite;}
+  .note-btns{display:flex;gap:8px;margin:10px 0;}
+  .note-btns button{width:50%;margin:0;}
+  .clear-note{background:#ff3b30!important;}
+  .doc-folder{background:#2a2a2a;padding:16px;border-radius:10px;margin:10px 0;cursor:pointer;transition:background 0.2s;}
+  .doc-folder:hover{background:#333333;}
+  .doc-folder-title{display:flex;align-items:center;gap:10px;font-size:18px;}
+  .doc-content{background:#1a1a1a;padding:20px;border-radius:10px;margin:15px 0;line-height:1.8;}
+  .doc-dump{margin-top:20px;padding:15px;border:1px dashed #007aff;border-radius:8px;color:#ccc;}
+  .easter-egg{color:#ff9500;font-weight:bold;font-size:16px;margin-top:10px;}
+  .code-block{background:#111;padding:15px;border-radius:8px;margin-top:10px;font-family:monospace;font-size:12px;line-height:1.5;color:#00ff99;}
+  .app-subfolder{background:#2a2a2a;padding:20px;border-radius:10px;margin:15px 0;cursor:pointer;text-align:center;transition:background 0.2s;}
+  .app-subfolder:hover{background:#333333;}
+  .unopen-tip{color:#ff9500;margin-top:5px;font-size:14px;}
+</style>
+</head>
+<body>
+<div class="status-bar">
+  <span id="statusDate">2026.02.24 周二</span>
+  <span style="display:flex;align-items:center;gap:8px;">📶🔔⚙️</span>
+</div>
+<div class="screen" id="screen">
+  <div class="lock">
+    <div class="time" id="lockTime">00:00</div>
+    <div class="tip">向下滑动解锁</div>
+  </div>
+  <div class="desktop">
+    <div class="grid">
+      <div class="app app-tel" data-i="0"><div class="icon">📞</div><div class="name">电话</div></div>
+      <div class="app" data-i="1"><div class="icon">🧮</div><div class="name">计算器</div></div>
+      <div class="app" data-i="2"><div class="icon">📝</div><div class="name">备忘录</div></div>
+      <div class="app" data-i="3"><div class="icon">⏰</div><div class="name">时钟</div></div>
+      <div class="app" data-i="4"><div class="icon">⚙️</div><div class="name">设置</div></div>
+      <div class="app" data-i="5"><div class="icon">🌐</div><div class="name">浏览器</div></div>
+      <div class="app" data-i="6"><div class="icon">🗺️</div><div class="name">地图</div></div>
+      <div class="app" data-i="7"><div class="icon">🌤️</div><div class="name">天气</div></div>
+      <div class="app" data-i="8"><div class="icon">📷</div><div class="name">相机</div></div>
+      <div class="app" data-i="9"><div class="icon">🎵</div><div class="name">音乐</div></div>
+      <div class="app" data-i="10"><div class="icon">📁</div><div class="name">文档</div></div>
+      <div class="app" data-i="11"><div class="icon">💬</div><div class="name">信息</div></div>
+      <div class="app app-safe" data-i="12"><div class="icon">🛡️</div><div class="name">安全</div></div>
+      <div class="app" data-i="13"><div class="icon">🎮</div><div class="name">游戏</div></div>
+      <div class="app" data-i="14"><div class="icon">🖼️</div><div class="name">G</div></div>
+      <div class="app" data-i="15"><div class="icon">📅</div><div class="name">日历</div></div>
+      <div class="app" data-i="16"><div class="icon">🎨</div><div class="name">主题</div></div>
+      <div class="app" data-i="17"><div class="icon">🤖</div><div class="name">scaud助手</div></div>
+    </div>
+  </div>
+</div>
+<div class="appwin" id="appwin">
+  <div class="back" id="back">← 返回</div>
+  <div id="content"></div>
+</div>
+<script>
+let lock=true,startY=0,cnsClickCount=0,volume=70,brightness=50,soundOn=true;
+const screenEl=document.getElementById("screen"),appwin=document.getElementById("appwin"),content=document.getElementById("content"),backBtn=document.getElementById("back");
+// 时间更新
+function updateTime(){
+  const d=new Date(),h=String(d.getHours()).padStart(2,"0"),m=String(d.getMinutes()).padStart(2,"0");
+  document.getElementById("lockTime").innerText=h+":"+m;
+  const weekArr=["日","一","二","三","四","五","六"];
+  document.getElementById("statusDate").innerText=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")} 周${weekArr[d.getDay()]}`;
+}
+setInterval(updateTime,1000);updateTime();
+// 解锁滑动
+document.addEventListener("touchstart",e=>{startY=e.touches[0].clientY});
+document.addEventListener("touchmove",e=>{
+  const dy=e.touches[0].clientY-startY;
+  if(lock&&dy>0&&dy<200)screenEl.style.top=-dy+"px";
+  if(!lock&&dy<0&&-dy<200)screenEl.style.top=-innerHeight-dy+"px";
+});
+document.addEventListener("touchend",e=>{
+  const dy=e.changedTouches[0].clientY-startY;
+  if(lock&&dy>50){screenEl.style.top=-innerHeight+"px";lock=false;beep(980);}
+  else if(!lock&&dy<-50){screenEl.style.top="0px";lock=true;beep(780);}
+  else screenEl.style.top=lock?"0px":-innerHeight+"px";
+});
+// 音效
+function beep(freq=880){
+  try{
+    const ctx=new AudioContext;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.value=freq;g.gain.value=0.1;
+    o.start();o.stop(ctx.currentTime+0.2);
+  }catch(e){}
+}
+// 应用打开
+document.querySelectorAll(".app").forEach(el=>{
+  el.onclick=()=>{
+    const i=el.dataset.i;
+    appwin.style.display="block";
+    content.innerHTML=pages[i];
+    backBtn.onclick=()=>{appwin.style.display="none";beep(700);};
+    beep(900);
+    // 初始化对应功能
+    if(i==0)initTel();
+    if(i==4){setTimeout(()=>{initSlider("volume");initSlider("brightness")},10);}
+    if(i==12)initSafe();
+    if(i==14)openG();
+    if(i==15)initCalendar();
+    if(i==10)initDoc();
+    if(i==17)initScaudAssist();
+    if(i==2)loadNotes();
+    if(i==16)setTheme(1);
+  };
+});
+// 滑块初始化
+function initSlider(t){
+  const s=document.getElementById(t+"-slider"),th=document.getElementById(t+"-thumb"),v=document.getElementById(t+"-value"),sw=document.getElementById(t+"-switch");
+  th.style.left=(t=="volume"?volume:brightness)+"%";v.innerText=(t=="volume"?volume:brightness)+"%";
+  if(t=="volume")sw.innerText=soundOn?"开启":"关闭";
+  s.addEventListener("touchstart",e=>{
+    e.preventDefault();
+    const f=e=>{
+      const cx=e.touches?e.touches[0].clientX:e.clientX;
+      const np=Math.max(0,Math.min(100,((cx-s.getBoundingClientRect().left)/s.offsetWidth)*100));
+      th.style.left=np+"%";v.innerText=Math.round(np)+"%";
+      if(t=="volume"){volume=Math.round(np);if(volume==0){soundOn=false;sw.innerText="关闭";}else if(!soundOn){soundOn=true;sw.innerText="开启";}}
+      else brightness=Math.round(np);
+    };
+    const end=()=>{document.removeEventListener("touchmove",f);document.removeEventListener("touchend",end);if(soundOn)beep(t=="volume"?980:780);};
+    document.addEventListener("touchmove",f);document.addEventListener("touchend",end);
+  });
+}
+// 关于页面（仅改此处彩蛋文字为2.0）
+function openAbout(){
+  cnsClickCount=0;
+  content.innerHTML=`
+    <div style="font-size:18px;margin-bottom:20px">关于</div>
+    <div class="about-card">
+      <div class="about-title">Dongper OS</div>
+      <div class="about-info">版本号：V2.0.0</div>
+      <div class="about-info">更新时间：2026.02</div>
+      <div class="about-info">轻量桌面原型系统</div>
+      <div class="about-info">所有功能均为本地运行</div>
+      <div class="cns-info" id="cnsInfo">CN-ICK</div>
+      <div id="cnsEaster" class="cns-easter"></div>
+    </div>
+    <button onclick="backToSetting()" style="margin-top:30px">返回设置</button>
+  `;
+  document.getElementById("cnsInfo").onclick = () => {
+    cnsClickCount++;beep(750);
+    if(cnsClickCount===20){
+      // 核心修改：仅把这里的文字改成2.0
+      document.getElementById("cnsEaster").innerHTML = '<div class="easter-icon">✨</div>2.0';
+      beep(1200);
+    }
+  };
+  beep(800);
+}
+// 电话初始化
+function initTel(){
+  const input=document.getElementById("telNum");
+  document.querySelectorAll(".tel-key-num").forEach(key=>{key.onclick=()=>{input.value+=key.dataset.num;beep(900);};});
+  document.getElementById("telDel").onclick=()=>{input.value=input.value.slice(0,-1);beep(700);};
+  document.getElementById("telCall").onclick=()=>{
+    if(!input.value){beep(600);alert("请输入电话号码！");return;}
+    beep(1200);setTimeout(()=>{alert(`📞 正在拨打 ${input.value}\n❌ 未检测到手机卡`);},300);
+  };
+}
+// 安全中心初始化
+function initSafe(){
+  document.querySelectorAll(".safe-module-switch").forEach(sw=>{
+    sw.onclick=()=>{sw.classList.toggle("safe-module-switch-active");sw.querySelector(".safe-switch-dot").classList.toggle("safe-switch-dot-active");beep(800);};
+  });
+  document.getElementById("safeScanBtn").onclick=()=>{
+    beep(900);const m=document.getElementById("safeScanMain"),l=document.getElementById("safeScanLoading");
+    m.style.display="none";l.style.display="block";
+    setTimeout(()=>{l.innerHTML=`<div class="loading-icon">🔍</div><div class="safe-scan-loading-text">正在扫描系统文件...</div>`;},1000);
+    setTimeout(()=>{l.innerHTML=`<div class="loading-icon">🔍</div><div class="safe-scan-loading-text">正在检测恶意程序...</div>`;},2500);
+    setTimeout(()=>{l.innerHTML=`<div class="loading-icon">🔍</div><div class="safe-scan-loading-text">正在检查设备防护...</div>`;},4000);
+    setTimeout(()=>{m.style.display="block";l.style.display="none";beep(1200);alert(`🛡️ 系统安全扫描完成！\n✅ 未发现病毒/恶意程序\n✅ 设备防护全部开启\n✅ 系统处于安全状态`);},5500);
+  };
+}
+// 日历初始化
+function initCalendar(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate();
+  const ySel=document.getElementById("calendarYear"),mSel=document.getElementById("calendarMonth"),grid=document.getElementById("calendarGrid");
+  ySel.innerHTML="";for(let i=2020;i<=2030;i++){ySel.innerHTML+=`<option value="${i}" ${i==y?"selected":""}>${i}年</option>`;}
+  mSel.innerHTML="";for(let i=0;i<12;i++){mSel.innerHTML+=`<option value="${i}" ${i==m?"selected":""}>${i+1}月</option>`;}
+  function render(y,m){
+    grid.innerHTML="";["日","一","二","三","四","五","六"].forEach(w=>{grid.innerHTML+=`<div class="calendar-week">${w}</div>`;});
+    const firstDay=new Date(y,m,1).getDay(),totalDays=new Date(y,m+1,0).getDate();
+    for(let i=0;i<firstDay;i++){grid.innerHTML+=`<div class="calendar-empty"></div>`;}
+    for(let i=1;i<=totalDays;i++){grid.innerHTML+=`<div class="calendar-day ${i==d&&y==now.getFullYear()&&m==now.getMonth()?'calendar-today':''}">${i}</div>`;}
+    beep(800);
+  }
+  render(y,m);ySel.onchange=()=>{render(ySel.value,mSel.value);};mSel.onchange=()=>{render(ySel.value,mSel.value);};
+}
+// 文档初始化
+function initDoc(){
+  beep(800);
+  document.getElementById("sys-doc").onclick=()=>{
+    beep(900);content.innerHTML=`
+      <div class="back" onclick="initDoc()">← 返回文档</div>
+      <div style="font-size:20px;margin:20px 0">📁 系统文档</div>
+      <div class="doc-folder" onclick="openDataFolder()">
+        <div class="doc-folder-title">📂 data（应用数据）</div>
+      </div>
+      <div class="doc-folder" onclick="openDumpFolder()">
+        <div class="doc-folder-title">📂 dump（调试日志）</div>
+      </div>
+      <div class="doc-folder" onclick="openOSFolder()">
+        <div class="doc-folder-title">📂 os（系统核心）</div>
+      </div>
+    `;
+  };
+  document.getElementById("down-doc").onclick=()=>{
+    beep(900);content.innerHTML=`
+      <div class="back" onclick="initDoc()">← 返回文档</div>
+      <div style="font-size:20px;margin:20px 0">📁 下载</div>
+      <div class="doc-content"><div>No.1 暂无下载文件</div><div>No.2 下载目录为空</div></div>
+    `;
+  };
+}
+// G软件验证
+function openG(){
+  const s=document.getElementById("verifySlider"),t=document.getElementById("verifyThumb"),r=document.getElementById("verifyResult"),i=document.getElementById("verifyImage");
+  s.addEventListener("touchstart",e=>{
+    e.preventDefault();
+    const move=e=>{
+      const cx=e.touches[0].clientX;const rect=s.getBoundingClientRect();
+      let np=(cx-rect.left)/rect.width*100;np=Math.max(0,Math.min(100,np));t.style.left=np+"%";
+    };
+    const end=()=>{
+      document.removeEventListener("touchmove",move);document.removeEventListener("touchend",end);
+      const np=parseInt(t.style.left);
+      if(np>=98){r.innerText="✅ 验证通过";r.style.color="#34c759";i.style.display="block";beep(1100);}
+      else{r.innerText="❌ 验证失败，请滑到最右侧";r.style.color="#ff9500";t.style.left="0%";beep(600);}
+    };
+    document.addEventListener("touchmove",move);document.addEventListener("touchend",end);
+  });
+}
+// 助手初始化
+function initScaudAssist(){
+  const input=document.getElementById("assistInput"),answer=document.getElementById("assistAnswer");
+  document.getElementById("assistSend").onclick=()=>{
+    if(!input.value.trim()){beep(600);alert("请输入问题！");return;}
+    beep(1000);input.value="";
+    answer.innerHTML=`🤖 scaud助手回复：<br><br>你好！我是scaud助手，目前已支持基础咨询、功能引导等服务，后续将持续升级智能问答、系统助手等更多实用能力，敬请期待～`;
+  };
+}
+// 主题切换
+function setTheme(n){
+  const themes={
+    1:{bg:"#000",panel:"#000",item:"#2a2a2a",telInput:"#1a1a1a",telKey:"#333",telKeyDel:"#444",telKeyCall:"#ff3b30",safeStatus:"rgba(52,199,89,0.2)",safeScanBtn:"#34c759",assistAnswer:"#1a1a1a",calendarDay:"#2a2a2a",calendarToday:"#007aff",calendarWeek:"#ccc",calendarSelect:"#2a2a2a",thumb:"#007aff",aboutTitle:"#007aff",img:"https://picsum.photos/300/200?1"},
+    2:{bg:"#1a0f00",panel:"#1a0f00",item:"#3d250a",telInput:"#2a1805",telKey:"#4f3212",telKeyDel:"#5f3e1a",telKeyCall:"#ff3b30",safeStatus:"rgba(52,199,89,0.2)",safeScanBtn:"#34c759",assistAnswer:"#2a1805",calendarDay:"#3d250a",calendarToday:"#ff9500",calendarWeek:"#e0c890",calendarSelect:"#3d250a",thumb:"#ff9500",aboutTitle:"#ff9500",img:"https://picsum.photos/300/200?2"},
+    3:{bg:"#001a10",panel:"#001a10",item:"#0a3d28",telInput:"#052a1c",telKey:"#124f35",telKeyDel:"#1a5f42",telKeyCall:"#ff3b30",safeStatus:"rgba(52,199,89,0.3)",safeScanBtn:"#34c759",assistAnswer:"#052a1c",calendarDay:"#0a3d28",calendarToday:"#34c759",calendarWeek:"#80cba0",calendarSelect:"#0a3d28",thumb:"#34c759",aboutTitle:"#34c759",img:"https://picsum.photos/300/200?3"}
+  };
+  const c=themes[n];
+  document.body.style.background=c.bg;appwin.style.background=c.panel;
+  document.querySelectorAll(".item, .doc-folder, .app-subfolder, .tel-key, .safe-card, .safe-module, .calendar-day, .calendar-select").forEach(el=>{el.style.background=c.item;});
+  document.querySelector(".tel-input").style.background=c.telInput;
+  document.querySelector(".tel-key-del").style.background=c.telKeyDel;
+  document.querySelector(".tel-key-call").style.background=c.telKeyCall;
+  document.querySelector(".safe-status").style.background=c.safeStatus;
+  document.querySelector(".safe-scan-btn").style.background=c.safeScanBtn;
+  document.querySelector(".assist-answer").style.background=c.assistAnswer;
+  document.querySelector(".calendar-today").style.background=c.calendarToday;
+  document.querySelectorAll(".calendar-week").forEach(el=>{el.style.color=c.calendarWeek;});
+  document.querySelectorAll(".slider-thumb").forEach(el=>{el.style.background=c.thumb;});
+  document.querySelector(".about-title").style.color=c.aboutTitle;
+  document.getElementById("themePreview").innerHTML=`<img src="${c.img}" style="width:100%;border-radius:12px">`;
+  beep(980);
+}
+// 备忘录
+function loadNotes(){
+  const notes=JSON.parse(localStorage.getItem("dongperNotes"))||[];
+  const list=document.getElementById("note-list");list.innerHTML="";
+  notes.forEach((n,i)=>{list.innerHTML+=`<div class="item"><span>${n}</span><span class="item-del" onclick="deleteNote(${i})">×</span></div>`;});
+}
+function addNote(){
+  const v=document.getElementById("note-input").value.trim();
+  if(!v){beep(600);alert("请输入内容！");return;}
+  const notes=JSON.parse(localStorage.getItem("dongperNotes"))||[];
+  notes.push(v);localStorage.setItem("dongperNotes",JSON.stringify(notes));
+  document.getElementById("note-input").value="";loadNotes();beep(980);
+}
+function deleteNote(i){
+  const notes=JSON.parse(localStorage.getItem("dongperNotes"))||[];
+  notes.splice(i,1);localStorage.setItem("dongperNotes",JSON.stringify(notes));
+  loadNotes();beep(700);
+}
+function clearAllNotes(){if(confirm("确定清空所有备忘录？")){localStorage.removeItem("dongperNotes");loadNotes();beep(600);}}
+// 计算器
+let calcStr="";
+function p(v){calcStr+=v;document.getElementById("c").innerText=calcStr;beep(800);}
+function cl(){calcStr="";document.getElementById("c").innerText=0;beep(700);}
+function eq(){
+  try{let res=eval(calcStr.replace(/×/g,"*"));document.getElementById("c").innerText=res;calcStr=res+"";beep(1200);}
+  catch{document.getElementById("c").innerText="错误";calcStr="";beep(600);}
+}
+// 时钟/游戏/浏览器/返回设置
+function showClock(){document.getElementById("clock-txt").innerText=new Date().toLocaleTimeString();beep(880);}
+let secret=Math.floor(Math.random()*10)+1;
+function checkGuess(){
+  const g=+document.getElementById("guess").value,r=document.getElementById("gRes");
+  if(isNaN(g)||g<1||g>10){r.innerText="⚠️ 请输入1-10的数字";r.style.color="#ff9500";beep(600);return;}
+  if(g===secret){r.innerText="🎉 猜对啦！再来一局～";r.style.color="#34c759";secret=Math.floor(Math.random()*10)+1;document.getElementById("guess").value="";beep(1200);}
+  else if(g>secret){r.innerText="⬇️ 数字猜大了";r.style.color="#ccc";beep(750);}
+  else{r.innerText="⬆️ 数字猜小了";r.style.color="#ccc";beep(750);}
+}
+function openWeb(){
+  let u=document.getElementById("browser-input").value.trim();
+  if(!u){beep(600);alert("请输入网址！");return;}
+  window.open(u.startsWith("http")?u:`https://${u}`,"_blank");beep(980);
+}
+function backToSetting(){content.innerHTML=pages[4];setTimeout(()=>{initSlider("volume");initSlider("brightness")},10);}
+function openSoftwareList(){
+  beep(900);content.innerHTML=`
+    <div class="back" onclick="backToSetting()">← 返回设置</div>
+    <div style="font-size:20px;margin-bottom:20px">📱 已安装软件</div>
+    <div class="doc-content">
+      <div>1. Phone（电话）</div><div>2. Calculator（计算器）</div><div>3. Notes（备忘录）</div><div>4. Clock（时钟）</div>
+      <div>5. Setting（设置）</div><div>6. Browser（浏览器）</div><div>7. Map（地图）</div><div>8. Weather（天气）</div>
+      <div>9. Camera（相机）</div><div>10. Music（音乐）</div><div>11. Document（文档）</div><div>12. Message（信息）</div>
+      <div>13. Security（安全）</div><div>14. Game（游戏）</div><div>15. Gapp（G软件）</div><div>16. Calendar（日历）</div>
+      <div>17. Theme（主题）</div><div>18. ScaudAssist（scaud助手）</div>
+    </div>
+  `;
+}
+function openTest(){
+  content.innerHTML=`
+    <div class="back" onclick="backToSetting()">← 返回设置</div>
+    <div style="text-align:center"><h3>滑动功能测试</h3><p style="color:#ccc;margin-bottom:30px">滑动至最右侧完成测试</p>
+    <div class="slider" style="width:80%;margin:0 auto" id="gameSlider"><div class="slider-thumb" id="gameThumb"></div></div>
+    <p id="gameRes" style="margin-top:20px;font-size:18px"></p></div>
+  `;
+  const s=document.getElementById("gameSlider"),t=document.getElementById("gameThumb"),r=document.getElementById("gameRes");
+  s.addEventListener("touchstart",e=>{
+    e.preventDefault();
+    const move=e=>{const cx=e.touches[0].clientX;const rect=s.getBoundingClientRect();let np=(cx-rect.left)/rect.width*100;np=Math.max(0,Math.min(100,np));t.style.left=np+"%";};
+    const end=()=>{
+      document.removeEventListener("touchmove",move);document.removeEventListener("touchend",end);
+      const np=parseInt(t.style.left);
+      if(np>=98){r.innerText="✅ 测试通过";r.style.color="#34c759";beep(1000);}
+      else{r.innerText="❌ 测试失败，请滑到最右侧";r.style.color="#ff9500";t.style.left="0%";beep(600);}
+    };
+    document.addEventListener("touchmove",move);document.addEventListener("touchend",end);
+  });
+}
+function openDataFolder(){
+  beep(850);content.innerHTML=`
+    <div class="back" onclick="document.getElementById('sys-doc').click()">← 返回系统文档</div>
+    <div style="font-size:18px;margin-bottom:20px">📂 data / 应用数据</div>
+    <div class="doc-folder" onclick="openAppSub('Phone（电话）')">📱 Phone（电话）</div>
+    <div class="doc-folder" onclick="openAppSub('Calculator（计算器）')">🧮 Calculator（计算器）</div>
+    <div class="doc-folder" onclick="openAppSub('Browser（浏览器）')">🌐 Browser（浏览器）</div>
+    <div class="doc-folder" onclick="openAppSub('Setting（设置）')">⚙️ Setting（设置）</div>
+  `;
+}
+function openDumpFolder(){
+  beep(850);content.innerHTML=`
+    <div class="back" onclick="document.getElementById('sys-doc').click()">← 返回系统文档</div>
+    <div style="font-size:18px;margin-bottom:20px">📂 dump / 调试日志</div>
+    <div class="doc-dump">
+      <div>系统调试信息目录 | 版本：V2.0.0</div>
+      <div class="easter-egg">✨ 隐藏指令：CN-ICK，关于页触发解锁2.0彩蛋</div>
+    </div>
+  `;
+}
+function openOSFolder(){
+  beep(850);content.innerHTML=`
+    <div class="back" onclick="document.getElementById('sys-doc').click()">← 返回系统文档</div>
+    <div style="font-size:18px;margin-bottom:20px">📂 os / 系统核心</div>
+    <div class="doc-content">
+      <div>No.1 系统内核文件：kernel.dong</div><div>No.2 启动配置：boot.cfg</div><div>No.3 界面渲染库：ui.render.js</div>
+    </div>
+    <div class="code-block">
+      // Dongper OS 启动片段<br>
+      function bootOS() {<br>
+      &nbsp;&nbsp;initKernel();<br>
+      &nbsp;&nbsp;loadDrivers('audio', 'display', 'storage');<br>
+      &nbsp;&nbsp;mountFolder('/data', '/os/data');<br>
+      &nbsp;&nbsp;console.log('Dongper OS Boot Success!');<br>
+      }
+    </div>
+  `;
+}
+function openAppSub(appName){
+  beep(700);content.innerHTML=`
+    <div class="back" onclick="openDataFolder()">← 返回data</div>
+    <div style="font-size:18px;margin-bottom:20px">📂 ${appName} 数据目录</div>
+    <div class="app-subfolder" onclick="alert('❌ 无法打开文件夹')">
+      <div>📂 cache（缓存）</div><div class="unopen-tip">无法打开文件夹</div>
+    </div>
+    <div class="app-subfolder" onclick="alert('❌ 无法打开文件夹')">
+      <div>📂 config（配置）</div><div class="unopen-tip">无法打开文件夹</div>
+    </div>
+  `;
+}
+// 应用页面模板（仅修改索引7的天气功能为嵌入网页）
+const pages=[
+  `<div class="tel-nocard">📶 未检测到手机卡</div><input type="text" id="telNum" class="tel-input" placeholder="请输入电话号码" readonly><div class="tel-keypad"><div class="tel-key tel-key-num" data-num="1">1</div><div class="tel-key tel-key-num" data-num="2">2</div><div class="tel-key tel-key-num" data-num="3">3</div><div class="tel-key tel-key-num" data-num="4">4</div><div class="tel-key tel-key-num" data-num="5">5</div><div class="tel-key tel-key-num" data-num="6">6</div><div class="tel-key tel-key-num" data-num="7">7</div><div class="tel-key tel-key-num" data-num="8">8</div><div class="tel-key tel-key-num" data-num="9">9</div><div class="tel-key tel-key-num" data-num="0">0</div><div class="tel-key" id="telDel">←</div><div class="tel-key tel-key-call" id="telCall">📞</div></div>`,
+  `<div id="c" style="text-align:right;font-size:32px;margin-bottom:16px">0</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"><button onclick="p('1')">1</button><button onclick="p('2')">2</button><button onclick="p('3')">3</button><button onclick="p('+')">+</button><button onclick="p('4')">4</button><button onclick="p('5')">5</button><button onclick="p('6')">6</button><button onclick="p('-')">-</button><button onclick="p('7')">7</button><button onclick="p('8')">8</button><button onclick="p('9')">9</button><button onclick="p('×')">×</button><button onclick="p('0')">0</button><button onclick="p('.')">.</button><button onclick="eq()">=</button><button onclick="cl()">C</button></div>`,
+  `<input placeholder="输入内容" id="note-input"><div class="note-btns"><button onclick="addNote()">添加</button><button class="clear-note" onclick="clearAllNotes()">清空全部</button></div><div id="note-list"></div>`,
+  `<div style="text-align:center;font-size:30px;margin:20px 0" id="clock-txt"></div><button onclick="showClock()">显示当前时间</button>`,
+  `<div style="font-size:18px;margin-bottom:20px">系统设置</div><div class="slider-wrap"><div class="slider-title"><span>声音大小</span><span id="volume-switch">开启</span></div><div class="slider" id="volume-slider"><div class="slider-thumb" id="volume-thumb"></div></div><div class="slider-title"><span>当前音量</span><span id="volume-value">70%</span></div></div><div class="slider-wrap"><div class="slider-title"><span>屏幕亮度</span></div><div class="slider" id="brightness-slider"><div class="slider-thumb" id="brightness-thumb"></div></div><div class="slider-title"><span>当前亮度</span><span id="brightness-value">50%</span></div></div><button onclick="beep();alert('WiFi：已开启')">WiFi：已开启</button><button onclick="beep();alert('无法把蓝牙连接此处')">蓝牙</button><button onclick="openTest()">功能测试</button><button onclick="openSoftwareList()">软件</button><button onclick="openAbout()" style="margin-top:10px;background:#333">关于</button>`,
+  `<div style="font-size:22px;font-weight:bold;color:#007aff;margin-bottom:15px;">🌐 Dongpage WB</div><input placeholder="输入网址" id="browser-input" style="background-image:none;"><button onclick="openWeb()">打开</button>`,
+  `<button onclick="beep();alert('已定位')">定位</button><div style="width:100%;height:45vh;background:#222;border-radius:12px;margin-top:15px"></div>`,
+  `<iframe src="https://tianqi.2345.com/" style="width:100%;height:90vh;border:none;border-radius:8px;" frameborder="0"></iframe><button onclick="location.reload()" style="margin-top:15px;">刷新天气</button>`,
+  `<div style="width:100%;height:50vh;background:#111;border-radius:12px"></div><button onclick="beep();alert('拍照')">拍照</button>`,
+  `<div style="text-align:center"><h3>音乐</h3><button onclick="beep(880)">音乐1</button><button onclick="beep(660)">音乐2</button><button onclick="beep(440)">暂停</button></div>`,
+  `<div style="font-size:20px;margin-bottom:20px">📁 文档管理</div><div class="doc-folder" id="sys-doc"><div class="doc-folder-title">📂 系统文档</div></div><div class="doc-folder" id="down-doc"><div class="doc-folder-title">📂 下载</div></div>`,
+  `<input placeholder="消息"><button onclick="beep();alert('发送')">发送</button>`,
+  `<div id="safeScanMain"><div class="safe-header"><div class="safe-header-title">🛡️ 安全中心</div><div class="safe-status">✅ 系统安全</div></div><div class="safe-dashboard"><div class="safe-card"><div class="safe-card-icon">📊</div><div class="safe-card-text">上次扫描<br>刚刚</div></div><div class="safe-card"><div class="safe-card-icon">🔒</div><div class="safe-card-text">防护状态<br>全部开启</div></div></div><div class="safe-module"><div class="safe-module-title">🛡️ 实时防护</div><div class="safe-module-item"><span>病毒实时扫描</span><div class="safe-module-switch safe-module-switch-active"><div class="safe-switch-dot safe-switch-dot-active"></div></div></div><div class="safe-module-item"><span>恶意程序拦截</span><div class="safe-module-switch safe-module-switch-active"><div class="safe-switch-dot safe-switch-dot-active"></div></div></div><div class="safe-module-item"><span>网络安全防护</span><div class="safe-module-switch safe-module-switch-active"><div class="safe-switch-dot safe-switch-dot-active"></div></div></div></div><div class="safe-module"><div class="safe-module-title">⚙️ 安全设置</div><div class="safe-module-item"><span>自动扫描更新</span><div class="safe-module-switch safe-module-switch-active"><div class="safe-switch-dot safe-switch-dot-active"></div></div></div><div class="safe-module-item"><span>风险弹窗提醒</span><div class="safe-module-switch safe-module-switch-active"><div class="safe-switch-dot safe-switch-dot-active"></div></div></div></div><button class="safe-scan-btn" id="safeScanBtn">立即全面扫描</button></div><div class="safe-scan-loading" id="safeScanLoading"><div class="loading-icon">🔍</div><div class="safe-scan-loading-text">正在初始化扫描引擎...</div></div>`,
+  `<div style="text-align:center"><h3>数字猜猜乐</h3><p style="color:#ccc;margin-bottom:20px">猜1-10的随机数字</p><input type="number" id="guess" min=1 max=10 placeholder="输入数字" style="margin-bottom:10px"><button onclick="checkGuess()">开始猜！</button><p id="gRes" style="margin-top:20px;font-size:18px"></p></div>`,
+  `<div style="text-align:center"><h3>G 软件</h3><p>滑动验证查看图片</p><div class="slider" style="width:80%;margin:30px auto" id="verifySlider"><div class="slider-thumb" id="verifyThumb" style="left:0%"></div></div><div id="verifyResult" style="margin-top:20px"></div><div id="verifyImage" style="display:none;margin-top:20px"><img src="https://picsum.photos/300/400" style="width:100%;border-radius:12px"></div></div>`,
+  `<div class="calendar-header"><span>📅 日历</span><div style="display:flex;gap:10px;align-items:center"><select id="calendarYear" class="calendar-select"></select><select id="calendarMonth" class="calendar-select"></select></div></div><div class="calendar-grid" id="calendarGrid"></div>`,
+  `<div style="font-size:18px;margin-bottom:20px">主题切换</div><button onclick="setTheme(1)">默认黑色</button><button onclick="setTheme(2)">暖棕主题</button><button onclick="setTheme(3)">青森主题</button><div style="margin-top:30px" id="themePreview"></div>`,
+  `<div style="font-size:22px;font-weight:bold;color:#007aff;margin-bottom:15px;">🤖 scaud助手</div><input placeholder="请输入你的问题" class="assist-input" id="assistInput"><button onclick="initScaudAssist()" id="assistSend">发送</button><div class="assist-answer" id="assistAnswer">🤖 你好！我是scaud助手，有什么可以帮到你的？</div>`
+];
+</script>
+</body>
+</html>
